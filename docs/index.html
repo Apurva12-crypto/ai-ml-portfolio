@@ -86,7 +86,8 @@ footer{color:var(--mut);font-size:.9rem;margin-top:36px}
 <tr><td>At chosen threshold: alert rate / precision / recall</td><td>14.6% / 18.7% / 77.8%</td><td>17.0% / 16.4% / 79.3%</td></tr>
 <tr><td>Precision at top 1% of traffic (recall)</td><td>89.1% (25.3%)</td><td>88.9% (25.3%)</td></tr>
 <tr><td>Adversarial validation AUC, train vs test</td><td>0.917</td><td>0.911</td></tr></table>
-<p><b>What this shows.</b> I tried to improve the model with rolling-window card features and a higher round cap. Validation PR-AUC rose, but test PR-AUC did not (0.54 in both) and drift did not fall, so my explanation that the engineered features caused the drift was not confirmed. Single run per configuration, so small differences are within noise. Logistic baseline (few features) is a weak yardstick: ROC-AUC 0.52 (v1) and 0.59 (v2).</p>
+<p><b>Improvement round (v3, GPU XGBoost, all choices on validation).</b> Dropping raw time-evolving D columns, adding train-fit frequency encoding and averaging 5 seeds lifted test PR-AUC from 0.543 to <b>0.563</b> and ROC-AUC to 0.907; paired bootstrap gain +0.020 (95% CI 0.014 to 0.025). Pruning drift features did not help and was not selected. Calibration and cost policy were not re-run for this model.</p>
+<p><b>What the v1/v2 comparison shows.</b> I tried to improve the model with rolling-window card features and a higher round cap. Validation PR-AUC rose, but test PR-AUC did not (0.54 in both) and drift did not fall, so my explanation that the engineered features caused the drift was not confirmed. Single run per configuration, so small differences are within noise. Logistic baseline (few features) is a weak yardstick: ROC-AUC 0.52 (v1) and 0.59 (v2).</p>
 
 <p><a href="https://github.com/Apurva12-crypto/ai-ml-portfolio/tree/main/02_paypal_fraud">Code and knowledge base</a></p>
 </section>

@@ -52,7 +52,20 @@ Two configurations were run. **v1**: expanding card-history features, lr 0.03, 2
 - The val-chosen threshold flags 15-17% of traffic, more than most review teams can absorb; cost weights are illustrative. Show how the threshold moves under a capacity limit.
 - Numbers were read off the notebook output and transcribed by hand; re-run the notebook to regenerate `metrics.json`.
 
-**Next experiments worth running** (I have not run them): drop or lag the raw D/C time-evolving columns and check whether adversarial AUC falls; add an ablation without any card-proxy features to measure what they contribute; a small tuned hyperparameter search with a fixed seed set; PR-AUC confidence intervals by bootstrap.
+**Improvement round (v3, Kaggle GPU, XGBoost; every choice made on validation, test scored once per experiment)**
+
+| Experiment | Val PR-AUC | Test PR-AUC | Test ROC-AUC |
+|---|---|---|---|
+| E0 all features (reference, XGBoost) | 0.598 | 0.543 | 0.900 |
+| E1 drop raw D1-D15 (time-evolving) | 0.607 | 0.543 | 0.894 |
+| E2 E1 + train-fit frequency encoding | **0.615** | 0.555 | 0.904 |
+| E3 E2 minus top-25 train-vs-validation drift features | 0.598 | 0.552 | 0.899 |
+| **Final: E2, 5-seed average** (chosen on validation) | **0.622** | **0.563** | **0.907** |
+
+- The final model gains **+0.020 test PR-AUC** over E0 (paired bootstrap 95% CI 0.014 to 0.025, 1,000 resamples). That is about +3.6% relative: a real but modest gain, consistent with a mature feature set.
+- What helped: frequency encoding of card, address, e-mail and device fields (fit on train only) and seed averaging. What did not: dropping D columns alone (no test gain) and pruning drift features (validation fell, so it was not selected).
+- Not run: calibration, cost policy and SHAP for the final ensemble (they were reported for v2); a hyperparameter search; CatBoost or neural models; target encoding; entity-level aggregation of V and C features. Competition-leaderboard scores (random-style splits) are not comparable with these time-split numbers.
+- Transcribed from notebook output into `results_ieee_cis_improve_transcribed.json`; code in `src/improve.py`.
 
 ## 4. What I found when I tried to fix the drift (use it, it's a real insight)
 In the smoke test, my expanding-window features (`uid_prev_n`, `uid_prev_mean_amt`) drifted by construction: a card's history grows over time. I replaced them with rolling 1d/7d/30d windows (past-only, vectorised, with tests that compare against brute force and check that changing the present or future never changes earlier rows). On real data this did **not** reduce drift (adversarial AUC 0.917 to 0.911) and did not improve test PR-AUC. So the hypothesis "my engineered history features cause the drift" was wrong or at least incomplete. The honest follow-up is to test the raw time-evolving columns. Expanding features are still available via `add_features(df, mode="expanding")` for comparison.

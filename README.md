@@ -5,7 +5,7 @@ Built with AI assistance (Claude). Everything is original code. Public datasets 
 | # | Project | Target roles | Status of results |
 |---|---|---|---|
 | 1 | `01_auric_selfaudit_rag` Self-auditing multi-hop retrieval with calibrated abstention | Auric Labs, RAG / agent reliability research | Real numbers, **synthetic testbed**; HotpotQA notebook untested |
-| 2 | `02_paypal_fraud` Time-split fraud scoring, cost-based thresholds, SHAP reasons | PayPal, Visa, risk ML | Real IEEE-CIS runs (v1, v2): test PR-AUC 0.54 both; rolling features gave no test gain; numbers transcribed, see KB |
+| 2 | `02_paypal_fraud` Time-split fraud scoring, cost-based thresholds, SHAP reasons | PayPal, Visa, risk ML | Real IEEE-CIS runs: v1/v2 test PR-AUC 0.54; v3 (freq-encoding, D-drop, 5-seed ensemble) 0.563, +0.020 (CI 0.014-0.025); transcribed, see KB |
 | 3 | `03_honeywell_rul` RUL prediction on NASA C-MAPSS (GBM vs LSTM vs Transformer) | Honeywell, aerospace / time-series ML | Real data, real results from this workspace |
 | 4 | `04_handshake_pii_synth` PII scrubbing + synthetic-data quality filters | Handshake AI MTS, data / eval roles | Real numbers, **synthetic data**; spaCy notebook untested |
 

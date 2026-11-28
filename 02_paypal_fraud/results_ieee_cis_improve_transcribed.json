@@ -1,0 +1,47 @@
+{
+ "_provenance": "Kaggle GPU (T4) run, XGBoost hist, lr 0.06, up to 3000 rounds, early stop 150 on validation. Transcribed by hand from notebook output (2026-11-29). All selection on validation; test scored once per experiment.",
+ "experiments": {
+  "E0_baseline_all_features": {
+   "n_features": 445,
+   "best_iteration": 1463,
+   "val_pr_auc": 0.5983413643831847,
+   "test_pr_auc": 0.5428356458971312,
+   "test_roc_auc": 0.8997344991305498
+  },
+  "E1_drop_raw_D_columns": {
+   "n_features": 430,
+   "best_iteration": 1934,
+   "val_pr_auc": 0.6067902104132046,
+   "test_pr_auc": 0.5426423766800919,
+   "test_roc_auc": 0.8939868705559637
+  },
+  "E2_E1_plus_frequency_encoding": {
+   "n_features": 442,
+   "best_iteration": 1732,
+   "val_pr_auc": 0.6154727022249626,
+   "test_pr_auc": 0.5553751524860344,
+   "test_roc_auc": 0.9036485970643475
+  },
+  "E3_E2_minus_top_drift_features": {
+   "n_features": 417,
+   "best_iteration": 1245,
+   "val_pr_auc": 0.5979856822345199,
+   "test_pr_auc": 0.5518290619791225,
+   "test_roc_auc": 0.8987059447266526
+  }
+ },
+ "selected_on_validation": "E2_E1_plus_frequency_encoding",
+ "final_ensemble_5_seeds": {
+  "val_pr_auc": 0.6219998726620204,
+  "test_pr_auc": 0.5627061842153642,
+  "test_roc_auc": 0.9067135093286275
+ },
+ "paired_bootstrap_test_pr_auc_gain_vs_E0": {
+  "mean": 0.019782354276685916,
+  "ci95": [
+   0.014226117324878862,
+   0.025485927223278755
+  ],
+  "p_gain_le_0": 0.0
+ }
+}
