@@ -1,5 +1,5 @@
 {
- "_provenance": "Read off the Kaggle notebook output screen (Kaggle CPU session, 2026-11-28, IEEE-CIS Fraud Detection train_transaction + train_identity) and transcribed by hand. Full-precision values as displayed. Not the raw metrics.json written by fraud.run(); re-run notebooks/02_paypal_fraud_kaggle.ipynb to regenerate it. Cost figures use illustrative cost assumptions.",
+ "_provenance": "v1 config (expanding card-history features, lr 0.03, 2000-round cap). Read off the Kaggle notebook output screen (Kaggle CPU session, 2026-11-28, IEEE-CIS Fraud Detection train_transaction + train_identity) and transcribed by hand. Full-precision values as displayed. Not the raw metrics.json written by fraud.run(); re-run notebooks/02_paypal_fraud_kaggle.ipynb to regenerate it. Cost figures use illustrative cost assumptions.",
  "rows": {
   "train": 413378,
   "val": 85306,

@@ -1,0 +1,71 @@
+{
+ "_provenance": "v2 config (rolling 1d/7d/30d card features, lr 0.05, 5000-round cap, early stop 200). Read off the Kaggle notebook output (CPU session, 2026-11-29) and transcribed by hand; not the raw metrics.json. Illustrative cost assumptions.",
+ "rows": {
+  "train": 413378,
+  "val": 85306,
+  "test": 84718
+ },
+ "fraud_rate": {
+  "train": 0.03516878014795175,
+  "val": 0.03387803905938621,
+  "test": 0.03517552350149909
+ },
+ "baseline_logreg": {
+  "roc_auc": 0.5854670927620926,
+  "pr_auc": 0.04871103640140688
+ },
+ "lightgbm": {
+  "best_iteration": 4775,
+  "val_pr_auc": 0.620399869515351,
+  "test_roc_auc": 0.8969989437523493,
+  "test_pr_auc": 0.5436792499974241,
+  "test_brier_raw": 0.023733508367490535,
+  "test_ece_raw": 0.0206517393132705,
+  "test_brier_calibrated": 0.022370626229958744,
+  "test_ece_calibrated": 0.003944848103948155
+ },
+ "cost_policy": {
+  "val_chosen_threshold": 0.0010544110817084036,
+  "test_cost_approve_all": 455815.131,
+  "test_cost_thr_0.5": 356656.01656,
+  "test_cost_val_chosen": 172748.6423,
+  "test_alert_rate_val_chosen": 0.1696215680856852,
+  "test_recall_val_chosen": 0.7929530201342282,
+  "test_precision_val_chosen": 0.16443980514961726,
+  "precision_at_top_0.5%": 0.9361702127659575,
+  "recall_at_top_0.5%": 0.13288590604026845,
+  "precision_at_top_1.0%": 0.8890200708382526,
+  "recall_at_top_1.0%": 0.25268456375838927,
+  "precision_at_top_2.0%": 0.7036599763872491,
+  "recall_at_top_2.0%": 0.4
+ },
+ "psi_top": {
+  "D6": 0.13529649591381443,
+  "D14": 0.10240389471691874,
+  "D8": 0.10138652561196998,
+  "D13": 0.08046841768875747,
+  "D9": 0.07611286695354857,
+  "C9": 0.06282594604559297,
+  "dist2": 0.05801807633374506,
+  "D15": 0.0546344793050687
+ },
+ "psi_note": "PSI is computed on the first 40 raw numeric columns, so it is unchanged between v1 and v2.",
+ "adversarial_validation_auc_train_vs_test": 0.9108327297521671,
+ "shap_top_features_mean_abs": {
+  "C1": 2.6933375800135666,
+  "V258": 1.145637368400784,
+  "C13": 1.0228310951013548,
+  "C11": 0.7676569880446987,
+  "DeviceInfo": 0.7562586490091767,
+  "C14": 0.567978073764657,
+  "R_emaildomain": 0.4977078084665909,
+  "C10": 0.477808964292109,
+  "C2": 0.4611926998501014,
+  "C8": 0.43340461377396877,
+  "id_31": 0.41191135574324844,
+  "V187": 0.3716266113721066,
+  "P_emaildomain": 0.35429316564208907,
+  "V189": 0.35141863166111226,
+  "C12": 0.3482785067960435
+ }
+}

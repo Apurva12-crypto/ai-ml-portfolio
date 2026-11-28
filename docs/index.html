@@ -77,17 +77,17 @@ footer{color:var(--mut);font-size:.9rem;margin-top:36px}
 <h2>2. Time-split fraud scoring (IEEE-CIS)</h2>
 <p><b>Problem.</b> Score card transactions for fraud without leaking future information, and choose a decision threshold by business cost.</p>
 <p><b>Approach.</b> Chronological train/validation/test split with a one-day embargo; past-only per-card features; LightGBM early-stopped on validation PR-AUC; isotonic calibration; threshold chosen on validation by minimising an illustrative cost function; SHAP reason codes; PSI and adversarial-validation drift checks.</p>
-<div class="warn"><b>Read this first.</b> Real IEEE-CIS Fraud Detection data, chronological 70/15/15 split (train 413,378 / val 85,306 / test 84,718 rows; 3.5% fraud). Numbers were read off the Kaggle notebook output and transcribed into <code>02_paypal_fraud/results_ieee_cis_transcribed.json</code>. Cost figures use illustrative costs. This is a time-split result, not comparable with random-split leaderboard scores.</div>
-<table><tr><th>Metric (test)</th><th>Value</th></tr>
-<tr><td>LightGBM ROC-AUC / PR-AUC</td><td>0.904 / 0.543</td></tr>
-<tr><td>Logistic baseline ROC-AUC / PR-AUC (few features)</td><td>0.519 / 0.037</td></tr>
-<tr><td>ECE raw to isotonic-calibrated</td><td>0.0132 to 0.0039</td></tr>
-<tr><td>Cost: approve all / threshold 0.5 / validation-chosen</td><td>455,815 / 359,869 / 165,590</td></tr>
-<tr><td>At chosen threshold: alert rate / precision / recall</td><td>14.6% / 18.7% / 77.8%</td></tr>
-<tr><td>Precision at top 1% of traffic</td><td>89.1% (recall 25.3%)</td></tr>
-<tr><td>Adversarial validation AUC, train vs test</td><td>0.917 (strong drift)</td></tr></table>
-<p><b>Caveats.</b> LightGBM used all 2,000 rounds, so early stopping did not trigger and the model may be under-trained. The logistic baseline uses only a few features, so it is a weak yardstick. Validation PR-AUC (0.61) exceeds test (0.54), consistent with the drift.</p>
-<p>Known design weakness found during testing: expanding-window history features drift by construction; rolling windows are the planned fix.</p>
+<div class="warn"><b>Read this first.</b> Real IEEE-CIS Fraud Detection data, chronological 70/15/15 split (train 413,378 / val 85,306 / test 84,718 rows; 3.5% fraud). Numbers were read off the Kaggle notebook output and transcribed into <code>02_paypal_fraud/results_ieee_cis_v1_transcribed.json</code> and <code>..._v2_transcribed.json</code>. Cost figures use illustrative costs. This is a time-split result, not comparable with random-split leaderboard scores.</div>
+<table><tr><th>Metric (test)</th><th>v1: expanding features</th><th>v2: rolling features</th></tr>
+<tr><td>LightGBM ROC-AUC / PR-AUC</td><td>0.904 / 0.543</td><td>0.897 / 0.544</td></tr>
+<tr><td>Validation PR-AUC</td><td>0.608</td><td>0.620</td></tr>
+<tr><td>ECE raw to isotonic-calibrated</td><td>0.0132 to 0.0039</td><td>0.0207 to 0.0039</td></tr>
+<tr><td>Cost: approve all / validation-chosen threshold</td><td>455,815 / 165,590</td><td>455,815 / 172,749</td></tr>
+<tr><td>At chosen threshold: alert rate / precision / recall</td><td>14.6% / 18.7% / 77.8%</td><td>17.0% / 16.4% / 79.3%</td></tr>
+<tr><td>Precision at top 1% of traffic (recall)</td><td>89.1% (25.3%)</td><td>88.9% (25.3%)</td></tr>
+<tr><td>Adversarial validation AUC, train vs test</td><td>0.917</td><td>0.911</td></tr></table>
+<p><b>What this shows.</b> I tried to improve the model with rolling-window card features and a higher round cap. Validation PR-AUC rose, but test PR-AUC did not (0.54 in both) and drift did not fall, so my explanation that the engineered features caused the drift was not confirmed. Single run per configuration, so small differences are within noise. Logistic baseline (few features) is a weak yardstick: ROC-AUC 0.52 (v1) and 0.59 (v2).</p>
+
 <p><a href="https://github.com/Apurva12-crypto/ai-ml-portfolio/tree/main/02_paypal_fraud">Code and knowledge base</a></p>
 </section>
 
