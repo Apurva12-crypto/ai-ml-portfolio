@@ -21,20 +21,42 @@ def time_split(df, f_train=0.70, f_val=0.15, embargo_days=1):
     tr = df[t < t_tr]; va = df[(t >= t_tr + embargo_days * DAY) & (t < t_va)]; te = df[t >= t_va + embargo_days * DAY]
     return tr.copy(), va.copy(), te.copy()
 
-def add_features(df):
-    """Features computed with PAST-ONLY information within each entity (no look-ahead)."""
+def _window_stats(codes, t, amt, W):
+    """Past-only rolling-window count and sum of amounts per entity: rows of the same entity with t-W <= t_j < t_i
+    (strictly earlier timestamp). Fully vectorised via one global searchsorted on (entity, time) keys."""
+    K = 1e9                                         # larger than any TransactionDT, separates entities
+    order = np.lexsort((t, codes)); key = codes[order] * K + t[order]; a = amt[order]
+    S = np.concatenate([[0.0], np.cumsum(a)])
+    hi = np.searchsorted(key, key, side="left"); lo = np.searchsorted(key, key - W, side="left")
+    n = np.empty(len(t)); sm = np.empty(len(t)); n[order] = hi - lo; sm[order] = S[hi] - S[lo]
+    return n, sm
+
+def add_features(df, mode="rolling"):
+    """Features computed with PAST-ONLY information within each entity (no look-ahead).
+    mode='rolling' (default): rolling 1d/7d/30d windows, whose meaning is stable over time.
+    mode='expanding': the v1 features (history grows with time, so they drift by construction)."""
     d = df.copy()
     d["hour"] = (d["TransactionDT"] // 3600) % 24; d["dow"] = (d["TransactionDT"] // DAY) % 7
     d["log_amt"] = np.log1p(d["TransactionAmt"]); d["cents"] = (d["TransactionAmt"] % 1).round(3)
     start = (d["TransactionDT"] / DAY - d["D1"].fillna(0)).round() if "D1" in d else 0
     d["uid"] = d["card1"].astype(str) + "_" + d.get("addr1", pd.Series(0, index=d.index)).astype(str) + "_" + pd.Series(start, index=d.index).astype(str)
     g = d.groupby("uid", sort=False)
-    d["uid_prev_n"] = g.cumcount()                                   # transactions seen so far
-    cs = g["TransactionAmt"].cumsum() - d["TransactionAmt"]          # sum of strictly earlier amounts
-    d["uid_prev_mean_amt"] = np.where(d["uid_prev_n"] > 0, cs / d["uid_prev_n"].clip(lower=1), np.nan)
-    d["amt_vs_uid_mean"] = d["TransactionAmt"] / d["uid_prev_mean_amt"]
     d["uid_gap_s"] = g["TransactionDT"].diff()
-    d["uid_n_last_day"] = g["TransactionDT"].transform(lambda s: pd.Series(np.searchsorted(s.values, s.values) - np.searchsorted(s.values, s.values - DAY, side="left"), index=s.index))
+    if mode == "expanding":
+        d["uid_prev_n"] = g.cumcount()                               # transactions seen so far
+        cs = g["TransactionAmt"].cumsum() - d["TransactionAmt"]      # sum of strictly earlier amounts
+        d["uid_prev_mean_amt"] = np.where(d["uid_prev_n"] > 0, cs / d["uid_prev_n"].clip(lower=1), np.nan)
+        d["amt_vs_uid_mean"] = d["TransactionAmt"] / d["uid_prev_mean_amt"]
+        d["uid_n_last_day"] = g["TransactionDT"].transform(lambda s: pd.Series(np.searchsorted(s.values, s.values) - np.searchsorted(s.values, s.values - DAY, side="left"), index=s.index))
+    else:
+        codes = pd.factorize(d["uid"])[0].astype(float); t = d["TransactionDT"].values.astype(float); amt = d["TransactionAmt"].values.astype(float)
+        for name, W in (("1d", DAY), ("7d", 7 * DAY), ("30d", 30 * DAY)):
+            n, sm = _window_stats(codes, t, amt, W)
+            d[f"uid_n_{name}"] = n
+            d[f"uid_mean_amt_{name}"] = np.where(n > 0, sm / np.maximum(n, 1), np.nan)
+        d["uid_n_last_day"] = d["uid_n_1d"]
+        d["amt_vs_uid_mean"] = d["TransactionAmt"] / d["uid_mean_amt_30d"]
+        d["amt_vs_uid_mean_7d"] = d["TransactionAmt"] / d["uid_mean_amt_7d"]
     return d.drop(columns=["uid"])
 
 def prep_matrix(tr, others):
@@ -72,24 +94,24 @@ def psi(a, b, bins=10):
 
 REASON = {"uid_gap_s": "unusually short time since card's last transaction", "uid_n_last_day": "many transactions on this card in the last 24h",
           "amt_vs_uid_mean": "amount far from this card's usual spend", "log_amt": "transaction amount", "TransactionAmt": "transaction amount",
-          "P_emaildomain": "purchaser e-mail domain risk", "hour": "unusual time of day", "uid_prev_n": "card history length", "card1": "card identifier risk"}
+          "P_emaildomain": "purchaser e-mail domain risk", "hour": "unusual time of day", "uid_prev_n": "card history length", "uid_n_7d": "many transactions on this card in the last 7 days", "uid_n_30d": "many transactions on this card in the last 30 days", "card1": "card identifier risk"}
 
-def run(path, out="results", device_gpu=False, max_rounds=2000):
+def run(path, out="results", device_gpu=False, max_rounds=5000, features="rolling", lgb_lr=0.05, es_rounds=200):
     os.makedirs(out, exist_ok=True)
-    df = add_features(load(path)); tr, va, te = time_split(df)
+    df = add_features(load(path), mode=features); tr, va, te = time_split(df)
     cols, (Xtr, Xva, Xte), cats = prep_matrix(tr, [va, te])
     ytr, yva, yte = tr["isFraud"].values, va["isFraud"].values, te["isFraud"].values
-    R = {"rows": {"train": len(tr), "val": len(va), "test": len(te)}, "fraud_rate": {"train": float(ytr.mean()), "val": float(yva.mean()), "test": float(yte.mean())}, "n_features": len(cols)}
+    R = {"rows": {"train": len(tr), "val": len(va), "test": len(te)}, "fraud_rate": {"train": float(ytr.mean()), "val": float(yva.mean()), "test": float(yte.mean())}, "n_features": len(cols), "config": {"features": features, "lgb_lr": lgb_lr, "max_rounds": max_rounds, "es_rounds": es_rounds}}
     # --- baseline: logistic regression on a few numeric features ---
-    base_cols = [c for c in ["log_amt", "hour", "dow", "uid_prev_n", "amt_vs_uid_mean"] if c in cols]
+    base_cols = [c for c in ["log_amt", "hour", "dow", "uid_prev_n", "uid_n_30d", "uid_n_7d", "amt_vs_uid_mean"] if c in cols]
     med = Xtr[base_cols].median().fillna(0); lr = LogisticRegression(max_iter=300).fit(Xtr[base_cols].fillna(med), ytr)
     pb = lr.predict_proba(Xte[base_cols].fillna(med))[:, 1]
     R["baseline_logreg"] = {"roc_auc": roc_auc_score(yte, pb), "pr_auc": average_precision_score(yte, pb)}
     # --- LightGBM, early stopping on VALIDATION (never on test) ---
-    prm = dict(objective="binary", learning_rate=0.03, num_leaves=96, min_child_samples=60, feature_fraction=0.6, bagging_fraction=0.8, bagging_freq=1,
+    prm = dict(objective="binary", learning_rate=lgb_lr, num_leaves=96, min_child_samples=60, feature_fraction=0.6, bagging_fraction=0.8, bagging_freq=1,
                lambda_l2=5.0, metric="average_precision", verbose=-1, seed=0, n_jobs=-1)
     dtr = lgb.Dataset(Xtr, ytr, categorical_feature=cats); dva = lgb.Dataset(Xva, yva, reference=dtr)
-    m = lgb.train(prm, dtr, max_rounds, valid_sets=[dva], callbacks=[lgb.early_stopping(100, verbose=False)])
+    m = lgb.train(prm, dtr, max_rounds, valid_sets=[dva], callbacks=[lgb.early_stopping(es_rounds, verbose=False)])
     pv, pt = m.predict(Xva), m.predict(Xte)
     R["lightgbm"] = {"best_iteration": int(m.best_iteration), "val_pr_auc": average_precision_score(yva, pv),
                      "test_roc_auc": roc_auc_score(yte, pt), "test_pr_auc": average_precision_score(yte, pt),

@@ -13,12 +13,12 @@ def test_time_split_ordered_with_embargo():
     assert len(tr) > len(va) > 0 and len(te) > 0
 
 def test_features_use_only_past():
-    df = small(); f = fraud.add_features(df)
+    df = small(); f = fraud.add_features(df, mode="expanding")
     # first transaction of each entity has no history
     assert (f.loc[f.uid_prev_n == 0, "uid_prev_mean_amt"].isna()).all()
     # changing a row's own amount must not change its own history features
     d2 = df.copy(); i = 3000; d2.loc[i, "TransactionAmt"] *= 100
-    f2 = fraud.add_features(d2)
+    f2 = fraud.add_features(d2, mode="expanding")
     assert f.loc[i, "uid_prev_n"] == f2.loc[i, "uid_prev_n"]
     same = np.isclose(f.loc[i, "uid_prev_mean_amt"], f2.loc[i, "uid_prev_mean_amt"], equal_nan=True)
     assert same
@@ -43,3 +43,16 @@ def test_end_to_end_tiny(tmp_path):
     out = tmp_path / "res"; out.mkdir()
     R = fraud.run(str(d), str(out), max_rounds=30)
     assert (out / "metrics.json").exists() and "cost_policy" in R
+
+
+def test_rolling_features_match_bruteforce_and_use_only_past():
+    df = small(3000); f = fraud.add_features(df)
+    codes = pd.factorize((df.card1.astype(str) + "_" + df.addr1.astype(str) + "_" + ((df.TransactionDT / fraud.DAY - df.D1.fillna(0)).round()).astype(str)))[0]
+    for i in [10, 500, 1500, 2999]:
+        past = (codes == codes[i]) & (df.TransactionDT.values < df.TransactionDT.values[i]) & (df.TransactionDT.values >= df.TransactionDT.values[i] - 7 * fraud.DAY)
+        assert f.loc[i, "uid_n_7d"] == past.sum()
+        if past.sum(): assert np.isclose(f.loc[i, "uid_mean_amt_7d"], df.TransactionAmt.values[past].mean())
+    d2 = df.copy(); j = 1500; d2.loc[j:, "TransactionAmt"] *= 50           # change the present and future
+    f2 = fraud.add_features(d2)
+    cols = ["uid_n_1d", "uid_n_7d", "uid_n_30d", "uid_mean_amt_7d", "uid_mean_amt_30d"]
+    assert np.allclose(f.loc[:j - 1, cols].fillna(-1).values, f2.loc[:j - 1, cols].fillna(-1).values)

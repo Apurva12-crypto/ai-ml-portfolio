@@ -10,7 +10,7 @@ def wf(path, dest): return f"%%writefile {dest}\n" + (R / path).read_text()
 nb([("md", "# Fraud scoring on IEEE-CIS (time-split, cost-based threshold, SHAP)\n**Before running:** Add the competition data: Add Input -> Competitions -> *IEEE-CIS Fraud Detection* (accept rules). Settings -> Internet On is not required. CPU is fine; ~15-25 min."),
     ("code", "!pip -q install shap lightgbm"),
     ("code", wf("02_paypal_fraud/src/fraud.py", "fraud.py")),
-    ("code", "import fraud, json\nR = fraud.run('/kaggle/input/ieee-fraud-detection', out='/kaggle/working/results')\nprint(json.dumps({k: R[k] for k in ['rows','fraud_rate','baseline_logreg','lightgbm','cost_policy']}, indent=1, default=float))"),
+    ("code", "import fraud, json, glob\np = glob.glob('/kaggle/input/**/train_transaction.csv', recursive=True)[0].rsplit('/', 1)[0]\nR = fraud.run(p, out='/kaggle/working/results')\nprint(json.dumps({k: R[k] for k in ['config','n_features','rows','fraud_rate','baseline_logreg','lightgbm','cost_policy']}, indent=1, default=float))"),
     ("code", "print(json.dumps({k: R[k] for k in ['psi_top','adversarial_validation_auc_train_vs_test','shap_top_features','example_reason_codes']}, indent=1, default=float))")], "02_paypal_fraud_kaggle.ipynb")
 
 # 2) Honeywell RUL - GPU optional, needs C-MAPSS files as a Kaggle dataset
