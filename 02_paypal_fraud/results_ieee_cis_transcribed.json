@@ -1,0 +1,70 @@
+{
+ "_provenance": "Read off the Kaggle notebook output screen (Kaggle CPU session, 2026-11-28, IEEE-CIS Fraud Detection train_transaction + train_identity) and transcribed by hand. Full-precision values as displayed. Not the raw metrics.json written by fraud.run(); re-run notebooks/02_paypal_fraud_kaggle.ipynb to regenerate it. Cost figures use illustrative cost assumptions.",
+ "rows": {
+  "train": 413378,
+  "val": 85306,
+  "test": 84718
+ },
+ "fraud_rate": {
+  "train": 0.03516878014795175,
+  "val": 0.03387803905938621,
+  "test": 0.03517552350149909
+ },
+ "baseline_logreg": {
+  "roc_auc": 0.5191689570917456,
+  "pr_auc": 0.03729878445831248
+ },
+ "lightgbm": {
+  "best_iteration": 2000,
+  "val_pr_auc": 0.6081892327963951,
+  "test_roc_auc": 0.9039532022515548,
+  "test_pr_auc": 0.5429083938938677,
+  "test_brier_raw": 0.02269571705841198,
+  "test_ece_raw": 0.013247851231354203,
+  "test_brier_calibrated": 0.02229615708287094,
+  "test_ece_calibrated": 0.0038814628796652404
+ },
+ "cost_policy": {
+  "val_chosen_threshold": 0.014542714184463075,
+  "test_cost_approve_all": 455815.131,
+  "test_cost_thr_0.5": 359869.23326,
+  "test_cost_val_chosen": 165590.3158,
+  "test_alert_rate_val_chosen": 0.14626171533794471,
+  "test_recall_val_chosen": 0.7775167785234899,
+  "test_precision_val_chosen": 0.1869905576628198,
+  "precision_at_top_0.5%": 0.9385342789598109,
+  "recall_at_top_0.5%": 0.1332214765100671,
+  "precision_at_top_1.0%": 0.8913813459268005,
+  "recall_at_top_1.0%": 0.2533557046979866,
+  "precision_at_top_2.0%": 0.7066115702479339,
+  "recall_at_top_2.0%": 0.4016778523489933
+ },
+ "psi_top": {
+  "D6": 0.13529649591381443,
+  "D14": 0.10240389471691874,
+  "D8": 0.10138652561196998,
+  "D13": 0.08046841768875747,
+  "D9": 0.07611286695354857,
+  "C9": 0.06282594604559297,
+  "dist2": 0.05801807633374506,
+  "D15": 0.0546344793050687
+ },
+ "adversarial_validation_auc_train_vs_test": 0.9170485540251374,
+ "shap_top_features_mean_abs_first_14_seen": {
+  "C1": 1.6583175675236264,
+  "V258": 0.8968000598895646,
+  "C13": 0.548834254729312,
+  "V257": 0.5241605427700339,
+  "C11": 0.5199372145158632,
+  "C14": 0.514568371019352,
+  "DeviceInfo": 0.47920446475587797,
+  "V189": 0.38499110648957074,
+  "R_emaildomain": 0.3717354045446252,
+  "V187": 0.3288322647765821,
+  "C8": 0.319993769784276,
+  "C4": 0.29522381101692324,
+  "id_31": 0.2609941177184527,
+  "TransactionAmt": 0.23563351456956122,
+  "C2": 0.23355801255780587
+ }
+}

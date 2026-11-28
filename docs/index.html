@@ -18,7 +18,7 @@ footer{color:var(--mut);font-size:.9rem;margin-top:36px}
 </style></head><body><main>
 <h1>AI/ML portfolio: four evidence projects</h1>
 <p class="sub">Apurva Vatshya. Every number on this page comes from a results file committed in the repository; nothing is quoted from memory. Source: <a href="https://github.com/Apurva12-crypto/ai-ml-portfolio">github.com/Apurva12-crypto/ai-ml-portfolio</a></p>
-<div class="warn"><b>Read this first.</b> Projects 1 and 4 use synthetic data that I generated, so they demonstrate method and engineering, not real-world accuracy. Project 2 has a complete pipeline but <b>no real-data result yet</b>. Only Project 3 uses real (simulated-by-NASA) benchmark data. This portfolio was built with AI assistance (Claude); I can walk through every design decision.</div>
+<div class="warn"><b>Read this first.</b> Projects 1 and 4 use synthetic data that I generated, so they demonstrate method and engineering, not real-world accuracy. Projects 2 (IEEE-CIS fraud) and 3 (NASA C-MAPSS) use real benchmark data. This portfolio was built with AI assistance (Claude); I can walk through every design decision.</div>
 
 <section class="card" id="p3">
 <span class="tag">Real benchmark data</span><span class="tag">Time series</span>
@@ -73,11 +73,20 @@ footer{color:var(--mut);font-size:.9rem;margin-top:36px}
 </section>
 
 <section class="card" id="p2">
-<span class="tag">Real-data run pending</span><span class="tag">Fraud / risk</span>
+<span class="tag">Real data</span><span class="tag">Fraud / risk</span>
 <h2>2. Time-split fraud scoring (IEEE-CIS)</h2>
 <p><b>Problem.</b> Score card transactions for fraud without leaking future information, and choose a decision threshold by business cost.</p>
 <p><b>Approach.</b> Chronological train/validation/test split with a one-day embargo; past-only per-card features; LightGBM early-stopped on validation PR-AUC; isotonic calibration; threshold chosen on validation by minimising an illustrative cost function; SHAP reason codes; PSI and adversarial-validation drift checks.</p>
-<div class="warn"><b>No results are reported.</b> The pipeline is complete and covered by automated tests, but it has only been run on synthetic data with the IEEE-CIS schema, whose metrics are meaningless. The real run on the Kaggle IEEE-CIS data is pending, and this page will be updated with numbers from <code>results/metrics.json</code> only after that run.</div>
+<div class="warn"><b>Read this first.</b> Real IEEE-CIS Fraud Detection data, chronological 70/15/15 split (train 413,378 / val 85,306 / test 84,718 rows; 3.5% fraud). Numbers were read off the Kaggle notebook output and transcribed into <code>02_paypal_fraud/results_ieee_cis_transcribed.json</code>. Cost figures use illustrative costs. This is a time-split result, not comparable with random-split leaderboard scores.</div>
+<table><tr><th>Metric (test)</th><th>Value</th></tr>
+<tr><td>LightGBM ROC-AUC / PR-AUC</td><td>0.904 / 0.543</td></tr>
+<tr><td>Logistic baseline ROC-AUC / PR-AUC (few features)</td><td>0.519 / 0.037</td></tr>
+<tr><td>ECE raw to isotonic-calibrated</td><td>0.0132 to 0.0039</td></tr>
+<tr><td>Cost: approve all / threshold 0.5 / validation-chosen</td><td>455,815 / 359,869 / 165,590</td></tr>
+<tr><td>At chosen threshold: alert rate / precision / recall</td><td>14.6% / 18.7% / 77.8%</td></tr>
+<tr><td>Precision at top 1% of traffic</td><td>89.1% (recall 25.3%)</td></tr>
+<tr><td>Adversarial validation AUC, train vs test</td><td>0.917 (strong drift)</td></tr></table>
+<p><b>Caveats.</b> LightGBM used all 2,000 rounds, so early stopping did not trigger and the model may be under-trained. The logistic baseline uses only a few features, so it is a weak yardstick. Validation PR-AUC (0.61) exceeds test (0.54), consistent with the drift.</p>
 <p>Known design weakness found during testing: expanding-window history features drift by construction; rolling windows are the planned fix.</p>
 <p><a href="https://github.com/Apurva12-crypto/ai-ml-portfolio/tree/main/02_paypal_fraud">Code and knowledge base</a></p>
 </section>
