@@ -56,3 +56,11 @@ def test_rolling_features_match_bruteforce_and_use_only_past():
     f2 = fraud.add_features(d2)
     cols = ["uid_n_1d", "uid_n_7d", "uid_n_30d", "uid_mean_amt_7d", "uid_mean_amt_30d"]
     assert np.allclose(f.loc[:j - 1, cols].fillna(-1).values, f2.loc[:j - 1, cols].fillna(-1).values)
+
+def test_improve_harness_runs_and_freq_encoding_is_train_only():
+    import improve
+    df = fraud.add_features(small(8000)); tr, va, te = fraud.time_split(df)
+    a, b, c = improve.freq_encode(tr, [va, te], cols=["card1"])
+    assert a["card1_freq"].max() <= 1 and (c.loc[~c.card1.isin(tr.card1.unique()), "card1_freq"] == 0).all()
+    d = improve.paired_bootstrap_delta(np.r_[np.ones(30), np.zeros(970)], np.r_[np.ones(30), np.zeros(970)], np.random.RandomState(0).rand(1000), B=50)
+    assert d["mean"] > 0

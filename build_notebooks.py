@@ -13,6 +13,14 @@ nb([("md", "# Fraud scoring on IEEE-CIS (time-split, cost-based threshold, SHAP)
     ("code", "import fraud, json, glob\np = glob.glob('/kaggle/input/**/train_transaction.csv', recursive=True)[0].rsplit('/', 1)[0]\nR = fraud.run(p, out='/kaggle/working/results')\nprint(json.dumps({k: R[k] for k in ['config','n_features','rows','fraud_rate','baseline_logreg','lightgbm','cost_policy']}, indent=1, default=float))"),
     ("code", "print(json.dumps({k: R[k] for k in ['psi_top','adversarial_validation_auc_train_vs_test','shap_top_features','example_reason_codes']}, indent=1, default=float))")], "02_paypal_fraud_kaggle.ipynb")
 
+
+# 1b) Fraud improvement experiments (GPU recommended, XGBoost)
+nb([("md", "# Fraud model improvement experiments (IEEE-CIS)\nSet Accelerator to GPU (T4) and add the IEEE-CIS competition data. All choices are made on validation; test is scored once per experiment."),
+    ("code", "!pip -q install xgboost lightgbm"),
+    ("code", wf("02_paypal_fraud/src/fraud.py", "fraud.py")),
+    ("code", wf("02_paypal_fraud/src/improve.py", "improve.py")),
+    ("code", "import improve, glob, json\np = glob.glob('/kaggle/input/**/train_transaction.csv', recursive=True)[0].rsplit('/', 1)[0]\nR = improve.run(p, out='/kaggle/working/results_improve', device='cuda')\nprint(json.dumps(R, indent=1, default=float))")], "02b_fraud_improve_kaggle.ipynb")
+
 # 2) Honeywell RUL - GPU optional, needs C-MAPSS files as a Kaggle dataset
 nb([("md", "# RUL on NASA C-MAPSS\n**Before running:** create a Kaggle Dataset containing the 12 files `train_FD00x.txt`, `test_FD00x.txt`, `RUL_FD00x.txt` (public NASA data, in the project's `data/` folder) and add it as input. GPU optional."),
     ("code", wf("03_honeywell_rul/src/rul.py", "rul.py")),
