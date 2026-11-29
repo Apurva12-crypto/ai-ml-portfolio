@@ -1,0 +1,19 @@
+{
+  "name": "Zendesk ticket -> triage agent (example, not run on a live n8n instance)",
+  "nodes": [
+    {"name": "Zendesk Trigger", "type": "n8n-nodes-base.zendeskTrigger", "position": [0, 0], "parameters": {"events": ["ticket.created"]}},
+    {"name": "Call triage API", "type": "n8n-nodes-base.httpRequest", "position": [260, 0],
+     "parameters": {"method": "POST", "url": "http://localhost:8002/webhook/ticket", "sendHeaders": true,
+       "headerParameters": {"parameters": [{"name": "x-webhook-secret", "value": "={{$env.WEBHOOK_SECRET}}"}]},
+       "sendBody": true, "bodyParameters": {"parameters": [{"name": "id", "value": "={{$json.id}}"}, {"name": "text", "value": "={{$json.description}}"}]}}},
+    {"name": "Needs a human?", "type": "n8n-nodes-base.if", "position": [520, 0],
+     "parameters": {"conditions": {"string": [{"value1": "={{$json.action}}", "value2": "human_review"}]}}},
+    {"name": "Post to reviewer channel", "type": "n8n-nodes-base.slack", "position": [780, -80], "parameters": {"text": "Ticket {{$json.id}} needs review: {{$json.reasons}}"}},
+    {"name": "Add draft as internal note", "type": "n8n-nodes-base.zendesk", "position": [780, 80], "parameters": {"operation": "update", "internal": true}}
+  ],
+  "connections": {
+    "Zendesk Trigger": {"main": [[{"node": "Call triage API", "type": "main", "index": 0}]]},
+    "Call triage API": {"main": [[{"node": "Needs a human?", "type": "main", "index": 0}]]},
+    "Needs a human?": {"main": [[{"node": "Post to reviewer channel", "type": "main", "index": 0}], [{"node": "Add draft as internal note", "type": "main", "index": 0}]]}
+  }
+}

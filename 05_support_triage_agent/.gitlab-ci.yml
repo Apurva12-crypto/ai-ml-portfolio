@@ -1,0 +1,8 @@
+# GitLab CI mirror of the GitHub Actions workflow. Not run on a GitLab instance from this workspace.
+stages: [test]
+tests:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install -q pytest httpx fastapi scikit-learn numpy pydantic
+    - python -m pytest -q 05_support_triage_agent/tests
