@@ -7,5 +7,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: pip install pytest httpx fastapi scikit-learn numpy pydantic
+      - run: pip install pytest httpx fastapi scikit-learn numpy pydantic anthropic
       - run: python -m pytest -q 05_support_triage_agent/tests
